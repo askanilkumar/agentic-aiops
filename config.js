@@ -14,7 +14,7 @@ window.APP_CONFIG = {
   siteBase: "https://askanilkumar.github.io/agentic-aiops/",
   // Backup address shown under the QR (e.g. GitHub Pages if Azure is main). "" to hide.
   altBase: "",
-  // Change per event so old answers never mix in
-  sessionId: "alchemy-2026-12-18",
+  // LIVE session id. Test with the "New test session" button (host bar, press H) — never test in this one.
+  sessionId: "alchemy-live",
   quizSeconds: 30
 };

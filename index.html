@@ -415,6 +415,7 @@ section.lt~#foot{color:#7D8BA8}
   <span id="hkeyst">key: not loaded</span>
   <button id="hO">O · Open</button><button id="hR">R · Reveal</button><button id="hL">L · Leaderboard</button><button id="hI">I · Idle</button><button id="hE">E · End</button>
   <button id="hReset" style="display:none">Reset rehearsal data</button>
+  <span id="hsid"></span><button id="hNew">🧪 New test session</button><button id="hLive">🎤 Go LIVE session</button>
   <span class="st" id="hst"></span>
 </div>
 
@@ -423,13 +424,15 @@ section.lt~#foot{color:#7D8BA8}
 <script src="qrcode.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>window.HOST_PAGE=true;</script>
 <script src="db.js"></script>
 <script>
 const C=APP_CONFIG, I=ITEMS, D=AIDB, SID=C.sessionId, $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LS={get:k=>{try{return localStorage.getItem('host_'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('host_'+k,v)}catch(e){}}};
 const QUIZ=Object.keys(I).filter(k=>I[k].type==='quiz');
-const joinUrl=C.siteBase.replace(/\/?$/,'/')+'q.html';
+const IS_TEST=SID!==C.liveSession;
+const joinUrl=C.siteBase.replace(/\/?$/,'/')+'q.html'+(IS_TEST?'?s='+encodeURIComponent(SID):'');
 const labUrl=C.siteBase.replace(/\/?$/,'/')+'lab.html';
 const short=u=>u.replace(/^https?:\/\//,'');
 
@@ -605,6 +608,11 @@ const hLB=()=>hostWrite({phase:'lb',cur:null});
 const hIdle=()=>hostWrite({phase:'idle',cur:null});
 const hEnd=()=>{ if(confirm('End the session on all phones?')) hostWrite({phase:'end',cur:null}); };
 $('#hO').onclick=hOpen; $('#hR').onclick=hReveal; $('#hL').onclick=hLB; $('#hI').onclick=hIdle; $('#hE').onclick=hEnd;
+$('#hsid').innerHTML=IS_TEST?'Session: <b style="color:#F5A524">TEST '+esc(SID)+'</b>':'Session: <b style="color:#4ADE80">LIVE '+esc(SID)+'</b>';
+$('#hLive').style.display=IS_TEST?'':'none';
+$('#hNew').onclick=()=>{ const id='test-'+new Date().toISOString().slice(5,16).replace(/[-:T]/g,''); try{localStorage.setItem('host_sid',id)}catch(e){} location.hash='#1'; location.reload(); };
+$('#hLive').onclick=()=>{ if(!confirm('Switch to the LIVE session ('+C.liveSession+')?')) return; try{localStorage.removeItem('host_sid')}catch(e){} location.hash='#1'; location.reload(); };
+if(IS_TEST){ const b=document.createElement('div'); b.textContent='TEST SESSION '+SID; b.style.cssText='position:fixed;left:12px;top:10px;z-index:45;background:#F5A524;color:#14213D;font:700 13px system-ui;padding:4px 10px;border-radius:8px;opacity:.85'; document.body.appendChild(b); }
 $('#hReset').onclick=()=>{ if(confirm('Clear all rehearsal data (players, answers, scores)?')){ D.reset(); for(const k in res) delete res[k]; slides.forEach(s=>s.dataset.item&&renderItem(s.dataset.item)); } };
 function updateHost(){
   const id=sess.cur; let t='Phones: '+(sess.phase||'idle');

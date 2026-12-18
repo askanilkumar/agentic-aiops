@@ -1,7 +1,14 @@
 // Data layer: Firebase Firestore when configured, else LOCAL rehearsal mode
 // (same browser, several tabs share state through localStorage).
 (function () {
-  const C = window.APP_CONFIG, SID = C.sessionId;
+  const C = window.APP_CONFIG;
+  // Session id: ?s=... in the URL (test sessions), else presenter's saved test id, else config (LIVE)
+  C.liveSession = C.liveSession || C.sessionId;
+  let qs = null; try { qs = new URLSearchParams(location.search).get("s"); } catch (e) {}
+  let sid = qs || C.liveSession;
+  if (!qs && window.HOST_PAGE) { try { const o = localStorage.getItem("host_sid"); if (o) sid = o; } catch (e) {} }
+  C.sessionId = sid;
+  const SID = sid;
   const CONFIGURED = !!(C.firebase && !/PASTE/.test(C.firebase.projectId));
   const FB = CONFIGURED && typeof firebase !== "undefined";
   const ms = t => t == null ? null : (typeof t === "number" ? t : (t.toMillis ? t.toMillis() : null));
