@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic AIOps · Multi-Agent Self-Healing IT Operations</title>
+<style>
+:root{
+  --bg:#0B1020; --bg2:#121A2E; --panel:#18223B; --line:#2A3858; --tx:#EEF2F8; --soft:#B6C3DA;
+  --acc:#38BDF8; --amb:#F5A524; --ok:#4ADE80; --bad:#F87171; --vio:#A78BFA;
+  --light:#F4F6FA; --ink:#14213D; --inksoft:#4A5568; --accdk:#0369A1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05070F;overflow:hidden;font-family:"Segoe UI",Aptos,"Inter",system-ui,Arial,sans-serif;color:var(--tx)}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
+section.s{position:absolute;inset:0;padding:96px 128px 110px;display:none;flex-direction:column;background:var(--bg);overflow:hidden}
+section.s.on{display:flex}
+section.lt{background:var(--light);color:var(--ink)}
+section.ac{background:var(--acc);color:var(--ink)}
+section.d2{background:var(--bg2)}
+.eb{font-size:24px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin:0 0 18px}
+.lt .eb{color:var(--accdk)} .ac .eb{color:var(--ink)}
+h1{font-size:110px;line-height:1.02;margin:0;font-weight:800;letter-spacing:-.01em}
+h2{font-size:62px;line-height:1.1;margin:0 0 44px;font-weight:800;letter-spacing:-.01em}
+h3{font-size:34px;line-height:1.2;margin:0 0 12px;font-weight:700}
+p{font-size:30px;line-height:1.4;margin:0;color:var(--soft)}
+.lt p{color:var(--inksoft)} .ac p{color:var(--ink)}
+.big{font-size:42px;font-weight:700;line-height:1.2;color:var(--tx)}
+.lt .big{color:var(--ink)}
+.hl{color:var(--acc)} .lt .hl{color:var(--accdk)} .am{color:var(--amb)}
+.mono{font-family:"JetBrains Mono",Consolas,"Courier New",monospace}
+.cards{display:grid;gap:26px}
+.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:repeat(3,1fr)}.c4{grid-template-columns:repeat(4,1fr)}.c6{grid-template-columns:repeat(6,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:34px 36px}
+.lt .card{background:#FBFCFE;border:1px solid #D6DEEA}
+.card p{font-size:28px}
+.card .ic{font-size:52px;line-height:1;margin:0 0 16px}
+.card .lab{font-size:24px;font-weight:700;color:var(--acc);margin:0 0 8px;letter-spacing:.04em;text-transform:uppercase}
+.lt .card .lab{color:var(--accdk)}
+.sm .card{padding:26px 26px}.sm .card p{font-size:25px}.sm h3{font-size:30px}.sm .card .ic{font-size:42px;margin-bottom:10px}
+table.t{border-collapse:collapse;width:100%}
+table.t th{font-size:28px;text-align:left;padding:16px 22px;color:var(--acc);border-bottom:2px solid var(--line)}
+table.t td{font-size:28px;padding:16px 22px;border-bottom:1px solid var(--line);color:var(--soft);vertical-align:top;line-height:1.35}
+table.t td b{color:var(--tx)}
+.lt table.t th{color:var(--accdk);border-bottom-color:#C9D3E3}.lt table.t td{color:var(--inksoft);border-bottom-color:#D6DEEA}.lt table.t td b{color:var(--ink)}
+.rv{animation:rv .55s ease-out both}.d1{animation-delay:.1s}.d2{animation-delay:.2s}.d3{animation-delay:.3s}.d4{animation-delay:.4s}.d5{animation-delay:.5s}.d6{animation-delay:.6s}
+@keyframes rv{from{opacity:0;transform:translateY(22px)}}
+.pill{display:inline-block;font-size:24px;font-weight:600;padding:8px 20px;border-radius:99px;background:var(--ink);color:#EEF2F8;margin:0 10px 12px 0}
+/* chrome */
+#join-chip{position:absolute;right:40px;top:26px;font:600 20px ui-monospace,Consolas,monospace;padding:8px 16px;border-radius:99px;background:#0B1020cc;border:1px solid var(--line);color:var(--soft);z-index:5}
+#join-chip b{color:var(--acc)}
+#foot{position:absolute;left:128px;right:128px;bottom:34px;display:flex;justify-content:space-between;font-size:20px;color:#7D8BA8;z-index:5;pointer-events:none}
+section.lt~#foot{color:#7D8BA8}
+#prog{position:absolute;left:0;bottom:0;height:6px;background:var(--acc);z-index:6;transition:width .3s}
+/* quiz */
+.qhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.qtag{font-size:24px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+.qtag.poll{color:var(--amb)}
+.qtimer{font:800 44px ui-monospace,Consolas,monospace;color:var(--acc);min-width:140px;text-align:right}
+.qq{font-size:54px;line-height:1.15;font-weight:800;margin:0 0 36px;max-width:1660px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.opts.n5,.opts.n6{grid-template-columns:1fr 1fr 1fr}
+.opt{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:24px 28px 24px 96px;min-height:120px;display:flex;align-items:center;overflow:hidden}
+.opt .L{position:absolute;left:26px;top:50%;transform:translateY(-50%);width:50px;height:50px;border-radius:12px;background:#0B1020;color:var(--acc);display:grid;place-items:center;font-weight:800;font-size:28px;z-index:2}
+.opt .tx{font-size:30px;line-height:1.3;color:var(--tx);position:relative;z-index:2;padding-right:110px}
+.opt .bar{position:absolute;left:0;top:0;bottom:0;width:0;background:#1E3A5F;transition:width .8s ease;z-index:1}
+.opt .pc{position:absolute;right:24px;top:50%;transform:translateY(-50%);font:800 30px ui-monospace,Consolas,monospace;color:var(--soft);z-index:2}
+.opt.win{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok),0 0 40px #4ADE8044}
+.opt.win .bar{background:#14532D}
+.opt.win .L{background:var(--ok);color:#052e16}
+.opt.dim{opacity:.55}
+.opt.top .bar{background:#7A4A05}
+.qfoot{margin-top:30px;display:flex;gap:28px;align-items:flex-start}
+.qstat{font-size:28px;color:var(--soft);min-width:420px}
+.qstat b{color:var(--tx)}
+.expl{flex:1;font-size:30px;line-height:1.4;color:var(--tx);background:#0E2A3F;border:2px solid var(--acc);border-radius:18px;padding:20px 26px;display:none}
+.expl.show{display:block;animation:rv .5s both}
+.expl b{color:var(--ok)}
+/* leaderboard */
+.lbw{display:grid;grid-template-columns:1.35fr 1fr;gap:40px;flex:1}
+.lbrow{display:grid;grid-template-columns:70px 1fr 140px;align-items:center;gap:16px;padding:12px 20px;border-radius:14px;background:var(--panel);margin-bottom:10px;font-size:30px}
+.lbrow .r{font:800 32px ui-monospace,Consolas,monospace;color:var(--acc)}
+.lbrow .n b{color:var(--tx)} .lbrow .n span{color:var(--soft);font-size:22px;margin-left:10px}
+.lbrow .sc{text-align:right;font:800 32px ui-monospace,Consolas,monospace}
+.lbrow.g1{background:#3B2A07;border:2px solid var(--amb)}.lbrow.g1 .r{color:var(--amb)}
+.lbrow.g2{border:2px solid #CBD5E1}.lbrow.g3{border:2px solid #B45309}
+.org{display:grid;grid-template-columns:1fr 120px;gap:10px;align-items:center;font-size:28px;padding:12px 18px;border-radius:12px;background:var(--panel);margin-bottom:10px}
+.org .v{text-align:right;font:800 28px ui-monospace,Consolas,monospace;color:var(--acc)}
+.empty{font-size:28px;color:var(--soft)}
+/* join */
+#qrbox{background:#F4F6FA;padding:22px;border-radius:24px;width:560px;height:560px}
+#qrbox svg{width:100%;height:100%}
+.joined{font:800 120px ui-monospace,Consolas,monospace;color:var(--acc);line-height:1}
+.names span{display:inline-block;font-size:24px;padding:6px 16px;border-radius:99px;background:var(--panel);border:1px solid var(--line);margin:0 8px 10px 0;animation:rv .4s both}
+/* iframe slides */
+.frame{position:absolute;left:0;top:0;border:0;width:1536px;height:864px;transform:scale(1.25);transform-origin:0 0;background:#0b1020}
+/* asks */
+.ask{font-size:30px;padding:18px 24px;border-radius:16px;background:var(--panel);border:1px solid var(--line);margin-bottom:12px;cursor:pointer;color:var(--tx)}
+.ask small{display:block;font-size:20px;color:var(--soft);margin-top:6px}
+.ask.done{opacity:.35;text-decoration:line-through}
+/* host panel + menu (outside stage) */
+#host{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;background:#0E1528F2;border:1px solid #2A3858;border-radius:14px;padding:10px 14px;display:none;gap:8px;align-items:center;flex-wrap:wrap;z-index:50;font-size:14px;color:#B6C3DA;max-width:96vw;box-shadow:0 10px 40px #000a}
+#host.show{display:flex}
+#host button,#host input,#host label.f{font:inherit;color:#EEF2F8;background:#18223B;border:1px solid #2A3858;border-radius:8px;padding:6px 10px;cursor:pointer}
+#host input{width:110px;cursor:text}
+#host .st{min-width:220px}
+#host .mode{font-weight:700;color:#38BDF8}
+#nav{position:fixed;right:12px;bottom:12px;display:flex;gap:6px;z-index:40;opacity:.35;transition:opacity .2s}
+#nav:hover{opacity:1}
+#nav button{font:700 18px system-ui;width:44px;height:40px;border-radius:10px;border:1px solid #2A3858;background:#0E1528;color:#EEF2F8;cursor:pointer}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#7F1D1D;color:#fff;padding:10px 18px;border-radius:10px;font-size:15px;display:none;z-index:60}
+#menu{position:fixed;inset:0;background:#000c;display:none;z-index:70;overflow:auto;padding:30px}
+#menu.show{display:block}
+#menu .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;max-width:1400px;margin:0 auto}
+#menu button{font:15px system-ui;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid #2A3858;background:#121A2E;color:#EEF2F8;cursor:pointer}
+#menu button b{color:#38BDF8;margin-right:6px}
+#menu button.q{border-color:#F5A524}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- ============ OPENING ============ -->
+<section class="s" data-title="Cover" style="justify-content:center">
+  <div style="position:absolute;right:120px;top:190px;width:700px;height:700px">
+    <svg viewBox="0 0 700 700" width="700" height="700" aria-hidden="true">
+      <circle cx="350" cy="350" r="250" fill="none" stroke="#2A3858" stroke-width="3"/>
+      <circle cx="350" cy="350" r="250" fill="none" stroke="#38BDF8" stroke-width="5" stroke-dasharray="120 1450" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 350 350" to="360 350 350" dur="10s" repeatCount="indefinite"/></circle>
+      <g stroke="#2A3858" stroke-width="2"><line x1="350" y1="100" x2="350" y2="600"/><line x1="134" y1="225" x2="566" y2="475"/><line x1="134" y1="475" x2="566" y2="225"/></g>
+      <g fill="#18223B" stroke-width="4"><circle cx="350" cy="100" r="36" stroke="#38BDF8"/><circle cx="566" cy="225" r="36" stroke="#38BDF8"/><circle cx="566" cy="475" r="36" stroke="#F5A524"/><circle cx="350" cy="600" r="36" stroke="#38BDF8"/><circle cx="134" cy="475" r="36" stroke="#4ADE80"/><circle cx="134" cy="225" r="36" stroke="#A78BFA"/></g>
+      <g font-size="34" text-anchor="middle" dominant-baseline="central"><text x="350" y="100">📡</text><text x="566" y="225">🔍</text><text x="566" y="475">🩺</text><text x="350" y="600">✅</text><text x="134" y="475">📝</text><text x="134" y="225">🛡️</text></g>
+      <circle cx="350" cy="350" r="76" fill="#0B1020" stroke="#38BDF8" stroke-width="4"/><text x="350" y="350" font-size="54" text-anchor="middle" dominant-baseline="central">🧭</text>
+    </svg>
+  </div>
+  <p class="eb rv">Alchemy Live Webinar · 18 December 2026</p>
+  <h1 class="rv d1" style="width:1100px">Agentic AIOps</h1>
+  <p class="rv d2" style="font-size:44px;color:#EEF2F8;margin-top:18px;width:1050px">Multi-Agent Self-Healing IT Operations</p>
+  <p class="rv d3" style="margin-top:70px;width:1000px"><b style="color:#EEF2F8">Anil Kumar Sandrapuri</b><br>Director, DevPro Academy · Multi-cloud &amp; AI solution architect</p>
+  <p class="rv d4" style="margin-top:40px;font-size:26px">📱 Keep your phone ready. This session is live and interactive.</p>
+</section>
+
+<section class="s" data-title="About Anil">
+  <p class="eb">Your speaker</p>
+  <h2>Anil Kumar Sandrapuri</h2>
+  <div class="cards c3">
+    <div class="card rv"><p class="ic">🏢</p><h3>25 years in enterprise IT</h3><p>Oracle &amp; SQL Server DBA, IT delivery, then Associate Director &amp; multi-cloud solution architect at IBM across 50+ global accounts.</p></div>
+    <div class="card rv d1"><p class="ic">🎓</p><h3>Trainer &amp; consultant</h3><p>Director, DevPro Academy. 5,000+ training hours for EY, Deloitte, Fidelity, Daimler, DXC, Samsung, Tredence and more.</p></div>
+    <div class="card rv d2"><p class="ic">🏛️</p><h3>Academia &amp; credentials</h3><p>Professor of Practice, VIT Vellore · IIT Madras Pravartak · IIM Calcutta Executive alumni · TEDx speaker · AWS, Azure, GCP, FinOps, PMP.</p></div>
+  </div>
+</section>
+
+<section class="s lt" data-title="Join on your phone" data-join>
+  <p class="eb">Join in 20 seconds · no login</p>
+  <div style="display:flex;gap:90px;align-items:center;flex:1">
+    <div id="qrbox"></div>
+    <div style="flex:1">
+      <h2 style="margin-bottom:22px">Scan with your phone</h2>
+      <p class="mono" id="joinUrl" style="font-size:38px;color:#0369A1;font-weight:700"></p>
+      <p class="mono" id="altUrl" style="font-size:24px;margin-top:8px"></p>
+      <p style="margin-top:30px">📶 Use <b>mobile data</b> if your office Wi-Fi blocks it.<br>🏆 8 trade-off questions · live leaderboard · company league.</p>
+      <div style="display:flex;align-items:baseline;gap:20px;margin-top:40px"><span class="joined" id="joinedBig">0</span><span style="font-size:34px;color:#4A5568">joined</span></div>
+      <div class="names" id="names" style="margin-top:18px;max-height:200px;overflow:hidden"></div>
+    </div>
+  </div>
+</section>
+
+<section class="s" data-item="p1" data-title="Poll: your role"></section>
+<section class="s" data-item="p2" data-title="Poll: incidents today"></section>
+
+<!-- ============ WHY ============ -->
+<section class="s" data-title="2:47 AM story">
+  <p class="eb">A familiar night · fictional, but you’ve lived it</p>
+  <h2>2:47 AM. Checkout is down.</h2>
+  <div class="cards c6 sm" style="gap:18px">
+    <div class="card rv"><p class="mono hl" style="font-size:32px;font-weight:700;margin-bottom:10px">02:47</p><p>Alert fires. Phone rings.</p></div>
+    <div class="card rv d1"><p class="mono hl" style="font-size:32px;font-weight:700;margin-bottom:10px">02:58</p><p>Wake up, laptop, VPN, MFA.</p></div>
+    <div class="card rv d2"><p class="mono hl" style="font-size:32px;font-weight:700;margin-bottom:10px">03:15</p><p>Five dashboards. 200 alerts. Which one matters?</p></div>
+    <div class="card rv d3"><p class="mono hl" style="font-size:32px;font-weight:700;margin-bottom:10px">03:40</p><p>War-room call. Three teams guessing.</p></div>
+    <div class="card rv d4"><p class="mono am" style="font-size:32px;font-weight:700;margin-bottom:10px">04:05</p><p>Someone spots last evening’s deploy.</p></div>
+    <div class="card rv d5" style="border-color:#4ADE80"><p class="mono" style="font-size:32px;font-weight:700;margin-bottom:10px;color:#4ADE80">04:07</p><p>Rollback. Fixed in 2 minutes.</p></div>
+  </div>
+  <p class="big rv d6" style="margin-top:70px;animation-delay:1.2s">The fix took <span class="hl">2 minutes</span>.<br>Finding it took <span class="am">over an hour</span>.</p>
+</section>
+
+<section class="s lt" data-title="Why now">
+  <p class="eb">Why now</p>
+  <h2>Same on-call team. Far more moving parts.</h2>
+  <div class="cards c4">
+    <div class="card rv"><p class="ic">🧩</p><h3>More services</h3><p>One app became dozens of microservices across clouds and SaaS.</p></div>
+    <div class="card rv d1"><p class="ic">🚀</p><h3>More changes</h3><p>Many deploys a day. Most incidents start with a change.</p></div>
+    <div class="card rv d2"><p class="ic">📈</p><h3>More signals</h3><p>Metrics, logs, traces, events. More data, more noise.</p></div>
+    <div class="card rv d3" style="border:2px solid #0369A1"><p class="ic">🧑‍💻</p><h3>Same humans</h3><p>Knowledge in a few heads. Night calls burn people out.</p></div>
+  </div>
+  <p class="big" style="margin-top:56px">Dashboards tell us <i>what</i> broke. We still need someone to <span class="hl">think and act</span>.</p>
+</section>
+
+<section class="s" data-title="Monitoring → Agentic AIOps">
+  <p class="eb">How we got here</p>
+  <h2>From watching systems to healing them</h2>
+  <div class="cards c4">
+    <div class="card rv"><p class="lab">Monitoring</p><p class="big" style="margin-bottom:14px">“Is it up?”</p><p>Thresholds and static alerts. Humans do the rest.</p></div>
+    <div class="card rv d1"><p class="lab">Observability</p><p class="big" style="margin-bottom:14px">“Why is it slow?”</p><p>Metrics, logs and traces together. Humans investigate.</p></div>
+    <div class="card rv d2"><p class="lab">AIOps (ML)</p><p class="big" style="margin-bottom:14px">“What’s related?”</p><p>Anomaly detection, alert correlation, noise reduction.</p></div>
+    <div class="card rv d3" style="background:#0E2A3F;border:2px solid #38BDF8"><p class="lab">Agentic AIOps</p><p class="big" style="margin-bottom:14px">“Can you fix it safely?”</p><p style="color:#EEF2F8">Agents reason, use tools, act within guardrails, verify and learn.</p></div>
+  </div>
+  <p style="margin-top:40px">Each stage builds on the last. <b style="color:#EEF2F8">No observability, no agents.</b></p>
+</section>
+
+<section class="s lt" data-title="What is an AI agent">
+  <p class="eb">Building block</p>
+  <h2>What is an AI agent?</h2>
+  <div style="display:flex;gap:60px;flex:1">
+    <div class="cards c2 sm" style="flex:1.4;align-content:start">
+      <div class="card rv"><p class="ic">🧠</p><h3>LLM brain</h3><p>Reads the situation and decides the next step.</p></div>
+      <div class="card rv d1"><p class="ic">🛠️</p><h3>Tools</h3><p>kubectl, cloud APIs, log search, ITSM.</p></div>
+      <div class="card rv d2"><p class="ic">📚</p><h3>Memory &amp; knowledge</h3><p>Runbooks, past incidents, topology (RAG).</p></div>
+      <div class="card rv d3"><p class="ic">🎯</p><h3>Goal &amp; rules</h3><p>“Restore checkout within SLO. Never delete data.”</p></div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:20px;justify-content:center">
+      <p style="font-weight:700;color:#0369A1;letter-spacing:.08em;text-transform:uppercase;font-size:24px">The agent loop</p>
+      <p class="big rv d2">1 · Observe</p><p class="big rv d3">2 · Reason</p><p class="big rv d4">3 · Act (with a tool)</p><p class="big rv d5">4 · Check the result</p>
+      <p style="font-size:26px">…repeat until the goal is met.</p>
+    </div>
+  </div>
+</section>
+
+<section class="s" data-item="q1" data-cp="1" data-title="Q1 · Where the LLM sits"></section>
+<section class="s" data-item="q2" data-cp="1" data-title="Q2 · Wrong root causes"></section>
+<section class="s" data-lb="Checkpoint 1" data-title="Leaderboard 1"></section>
+
+<!-- ============ ARCHITECTURE ============ -->
+<section class="s" data-title="Team vs super-agent">
+  <p class="eb">Design choice</p>
+  <h2>Why a team of agents, not one super-agent?</h2>
+  <table class="t">
+    <tr><th style="width:20%"></th><th style="width:40%">One big agent</th><th style="width:40%">Team of specialists</th></tr>
+    <tr><td><b>Focus</b></td><td>Huge prompt, 40 tools. Easy to get confused.</td><td>Small prompt, a few tools each.</td></tr>
+    <tr><td><b>Security</b></td><td>One identity holds every permission.</td><td>Each agent gets only what its job needs.</td></tr>
+    <tr><td><b>Debugging</b></td><td>One black box.</td><td>Every hand-off is a logged message.</td></tr>
+    <tr><td><b>Speed</b></td><td>One step at a time.</td><td>Diagnose, check policy, notify in parallel.</td></tr>
+  </table>
+  <p class="big" style="margin-top:44px">It mirrors a real war room: <span class="hl">incident commander, specialists, comms.</span></p>
+</section>
+
+<section class="s lt" data-title="Seven agents">
+  <p class="eb">Meet the team · same names you’ll see in the demo</p>
+  <h2>Seven agents, one incident</h2>
+  <div class="cards c4 sm" style="gap:20px">
+    <div class="card rv" style="border:2px solid #0369A1"><p class="ic">🧭</p><h3>Supervisor</h3><p>Opens the incident, assigns work.</p></div>
+    <div class="card rv d1"><p class="ic">📡</p><h3>Sentinel</h3><p>Watches signals, spots anomalies.</p></div>
+    <div class="card rv d2"><p class="ic">🔍</p><h3>Detective</h3><p>Root cause from logs, changes, history.</p></div>
+    <div class="card rv d3"><p class="ic">🛡️</p><h3>Guardian</h3><p>Checks every action against policy.</p></div>
+    <div class="card rv d4"><p class="ic">🩺</p><h3>Medic</h3><p>Runs the approved runbook fix.</p></div>
+    <div class="card rv d5"><p class="ic">✅</p><h3>Auditor</h3><p>Confirms SLOs are back, else escalates.</p></div>
+    <div class="card rv d6"><p class="ic">📝</p><h3>Scribe</h3><p>Tickets and the postmortem.</p></div>
+    <div class="card rv d6" style="background:#0B1020;border:none"><p class="ic">🙋</p><h3 style="color:#EEF2F8">You</h3><p style="color:#B6C3DA">Set rules. Approve risky moves.</p></div>
+  </div>
+</section>
+
+<section class="s" data-title="Reference architecture" style="padding-top:80px">
+  <p class="eb">Reference architecture · vendor-neutral</p>
+  <h2 style="margin-bottom:34px">How the pieces fit</h2>
+  <div style="display:flex;gap:16px;align-items:stretch">
+    <div class="card" style="width:300px;padding:24px 26px"><p class="lab">1 · Signals</p><p style="font-size:27px">Metrics<br>Logs<br>Traces<br>Deploys &amp; changes<br>Tickets</p></div>
+    <div style="display:flex;align-items:center;font-size:46px;color:#38BDF8">➜</div>
+    <div class="card" style="width:300px;padding:24px 26px"><p class="lab">2 · Event pipeline</p><p style="font-size:27px">OpenTelemetry<br>De-dupe &amp; correlate<br>Anomaly detection<br><span class="am" style="font-size:22px">classic AIOps</span></p></div>
+    <div style="display:flex;align-items:center;font-size:46px;color:#38BDF8">➜</div>
+    <div class="card" style="flex:1;padding:24px 26px;background:#0E2A3F;border:2px solid #38BDF8"><p class="lab">3 · Agent layer</p>
+      <p style="color:#EEF2F8;font-weight:700;font-size:27px;margin-bottom:8px">🧭 Supervisor</p>
+      <p style="font-size:27px">📡 Sentinel · 🔍 Detective<br>🩺 Medic · ✅ Auditor · 📝 Scribe</p>
+      <p style="margin-top:14px;padding:10px 14px;border-radius:12px;background:#2A1F3D;color:#EEF2F8;font-size:24px">🛡️ Guardian: policy check on every action</p></div>
+    <div style="display:flex;align-items:center;font-size:46px;color:#38BDF8">➜</div>
+    <div class="card" style="width:300px;padding:24px 26px"><p class="lab">4 · Tools (MCP)</p><p style="font-size:27px">Kubernetes<br>Cloud APIs<br>GitOps / CI-CD<br>ITSM<br>Teams / Slack</p></div>
+  </div>
+  <div class="cards c2" style="margin-top:20px;gap:16px">
+    <div class="card" style="padding:18px 26px"><p style="font-size:26px"><b style="color:#EEF2F8">📚 Knowledge (RAG):</b> runbooks, past incidents, topology, CMDB</p></div>
+    <div class="card" style="padding:18px 26px"><p style="font-size:26px"><b style="color:#EEF2F8">🙋 Human in the loop:</b> approvals in chat, audit log of every step</p></div>
+  </div>
+</section>
+
+<section class="s lt" data-title="Self-healing loop">
+  <p class="eb">The self-healing loop</p>
+  <h2>Six steps, every incident</h2>
+  <div class="cards c6 sm" style="gap:16px">
+    <div class="card rv"><p class="mono" style="font-size:24px;color:#0369A1;font-weight:700">01</p><h3>Detect</h3><p>📡 Sentinel</p></div>
+    <div class="card rv d1"><p class="mono" style="font-size:24px;color:#0369A1;font-weight:700">02</p><h3>Diagnose</h3><p>🔍 Detective</p></div>
+    <div class="card rv d2"><p class="mono" style="font-size:24px;color:#0369A1;font-weight:700">03</p><h3>Check policy</h3><p>🛡️ Guardian</p></div>
+    <div class="card rv d3"><p class="mono" style="font-size:24px;color:#0369A1;font-weight:700">04</p><h3>Fix</h3><p>🩺 Medic</p></div>
+    <div class="card rv d4"><p class="mono" style="font-size:24px;color:#0369A1;font-weight:700">05</p><h3>Verify</h3><p>✅ Auditor</p></div>
+    <div class="card rv d5"><p class="mono" style="font-size:24px;color:#0369A1;font-weight:700">06</p><h3>Learn</h3><p>📝 Scribe</p></div>
+  </div>
+  <div style="margin-top:36px;padding:24px 32px;border-radius:20px;background:#14213D"><p style="color:#EEF2F8">↺ Step 6 feeds step 2: every incident makes the next diagnosis faster.</p></div>
+  <p class="big" style="margin-top:44px">A fix isn’t done until <span class="hl">the SLO says so.</span></p>
+</section>
+
+<section class="s" data-item="q3" data-cp="2" data-title="Q3 · Agent design"></section>
+<section class="s" data-item="q4" data-cp="2" data-title="Q4 · Tool access"></section>
+<section class="s" data-lb="Checkpoint 2" data-title="Leaderboard 2"></section>
+
+<!-- ============ DEMO ============ -->
+<section class="s ac" data-title="Demo intro" style="justify-content:center">
+  <p class="eb">Live demo · open it on your laptop too</p>
+  <h1 style="font-size:104px">ShopNova heals itself</h1>
+  <p class="mono" id="labUrl" style="font-size:38px;font-weight:700;margin:36px 0 48px"></p>
+  <div><span class="pill">Bad deployment</span><span class="pill">Flash-sale surge</span><span class="pill">Memory leak</span><span class="pill">DB disk full</span><span class="pill" style="background:#7F1D1D">⚠ Prompt injection</span></div>
+  <p style="margin-top:40px">Fictional company. Simulation only. No real systems touched.</p>
+</section>
+<section class="s" data-frame="lab.html" data-title="DEMO · Simulator" style="padding:0"></section>
+
+<!-- ============ TRUST ============ -->
+<section class="s lt" data-title="Autonomy levels">
+  <p class="eb">Autonomy is a dial, not a switch</p>
+  <h2>Five levels, like self-driving cars</h2>
+  <table class="t">
+    <tr><th style="width:22%">Level</th><th style="width:43%">What the agent may do</th><th style="width:35%">Typical use</th></tr>
+    <tr><td><b>L0 · Observe</b></td><td>Read signals, summarise</td><td>Day 1. Zero risk.</td></tr>
+    <tr><td><b>L1 · Suggest</b></td><td>Diagnose and recommend</td><td>Build trust in its root cause</td></tr>
+    <tr><td><b>L2 · Approve</b></td><td>Fix after a human clicks Approve</td><td>Rollbacks, config changes</td></tr>
+    <tr style="background:#E3F2FB"><td><b>L3 · Auto, low risk</b></td><td>Reversible low-risk fixes run alone</td><td>Restart, scale within limits</td></tr>
+    <tr><td><b>L4 · Autonomous</b></td><td>Broad actions; humans audit after</td><td>Rare. Narrow cases only.</td></tr>
+  </table>
+  <p class="big" style="margin-top:40px">Start at L1. Earn L3 <span class="hl">per action type</span>, not per system.</p>
+</section>
+<section class="s" data-item="p3" data-title="Poll: trust"></section>
+<section class="s" data-item="q5" data-cp="3" data-title="Q5 · 3 AM decision"></section>
+<section class="s" data-item="q6" data-cp="3" data-title="Q6 · First L3 action"></section>
+<section class="s" data-lb="Checkpoint 3" data-title="Leaderboard 3"></section>
+
+<!-- ============ PRODUCTION ============ -->
+<section class="s" data-title="Six guardrails">
+  <p class="eb">What makes autonomy safe</p>
+  <h2>Six guardrails before any agent touches prod</h2>
+  <div class="cards c3 sm">
+    <div class="card rv"><p class="ic">📋</p><h3>Allow-listed actions</h3><p>Approved runbook actions only. No free-form shell.</p></div>
+    <div class="card rv d1"><p class="ic">💥</p><h3>Blast-radius limits</h3><p>One service, max replicas, no change-freeze windows.</p></div>
+    <div class="card rv d2"><p class="ic">🙋</p><h3>Approval by risk</h3><p>Low risk runs; medium and high wait for a human.</p></div>
+    <div class="card rv d3"><p class="ic">↩️</p><h3>Dry run + rollback</h3><p>Every action says how to undo it first.</p></div>
+    <div class="card rv d4"><p class="ic">🧾</p><h3>Audit + own identity</h3><p>Every step logged. Least privilege per agent.</p></div>
+    <div class="card rv d5" style="border:2px solid #F87171"><p class="ic">🚫</p><h3>Data ≠ instructions</h3><p>Text in logs or tickets never commands an agent.</p></div>
+  </div>
+</section>
+<section class="s" data-frame="lab.html#arch" data-title="Real-world production architecture" style="padding:0"></section>
+<section class="s" data-frame="lab.html#tools" data-title="Tools landscape" style="padding:0"></section>
+<section class="s" data-item="q7" data-cp="4" data-title="Q7 · Prompt injection"></section>
+<section class="s" data-item="q8" data-cp="4" data-title="Q8 · When is it resolved"></section>
+<section class="s" data-lb="Final" data-title="Final leaderboard"></section>
+
+<!-- ============ CLOSE ============ -->
+<section class="s lt" data-title="First 90 days">
+  <p class="eb">Monday morning plan</p>
+  <h2>Your first 90 days</h2>
+  <div class="cards c3">
+    <div class="card rv"><p class="lab">Days 1–30 · Foundation</p><p>• Top 5 repeat incidents<br>• Cut alert noise<br>• Runbooks into code<br>• One sandbox service</p></div>
+    <div class="card rv d1"><p class="lab">Days 31–60 · Read-only</p><p>• Incident summary in chat<br>• Root cause with evidence<br>• Score: was the agent right?</p></div>
+    <div class="card rv d2"><p class="lab">Days 61–90 · First actions</p><p>• 2–3 low-risk actions<br>• Guardrails + audit live<br>• Review weekly, then widen</p></div>
+  </div>
+  <div style="margin-top:34px;padding:22px 32px;border-radius:20px;background:#14213D"><p style="color:#EEF2F8"><b>Measure:</b> MTTR · alert noise · % auto-resolved · agent accuracy · toil hours saved</p></div>
+</section>
+
+<section class="s" data-title="Skills by role">
+  <p class="eb">What it means for you</p>
+  <h2>Every role has a part to play</h2>
+  <table class="t">
+    <tr><th style="width:28%">Your role</th><th>Skill to build next</th></tr>
+    <tr><td><b>Developer / QA</b></td><td>Code agents can operate: clean logs, health checks, safe rollback</td></tr>
+    <tr><td><b>Ops / SRE / Support</b></td><td>Runbooks as code, writing policies, checking agent decisions</td></tr>
+    <tr><td><b>Cloud / DevOps / Platform</b></td><td>MCP servers, agent identity, IAM guardrails</td></tr>
+    <tr><td><b>Data / AI / ML</b></td><td>RAG on incident history, agent evaluation, model cost</td></tr>
+    <tr><td><b>Architect</b></td><td>Reference architecture, autonomy policy, ITSM integration</td></tr>
+    <tr><td><b>Manager / Leader</b></td><td>Risk appetite, autonomy levels, MTTR and toil metrics</td></tr>
+  </table>
+</section>
+
+<section class="s" data-item="p4" data-title="Poll: first step"></section>
+
+<section class="s lt" data-title="Takeaways">
+  <p class="eb">If you remember three things</p>
+  <h2>Takeaways</h2>
+  <div style="display:flex;flex-direction:column;gap:44px;flex:1;justify-content:center">
+    <div class="rv" style="display:flex;gap:40px;align-items:baseline"><p class="mono" style="font-size:68px;font-weight:700;color:#0369A1;width:120px">01</p><p class="big" style="flex:1">Agents sit on top of good observability. <span class="hl">Fix your signals first.</span></p></div>
+    <div class="rv d1" style="display:flex;gap:40px;align-items:baseline"><p class="mono" style="font-size:68px;font-weight:700;color:#0369A1;width:120px">02</p><p class="big" style="flex:1">Specialist agents plus a Guardian: every action <span class="hl">checked, logged, reversible.</span></p></div>
+    <div class="rv d2" style="display:flex;gap:40px;align-items:baseline"><p class="mono" style="font-size:68px;font-weight:700;color:#0369A1;width:120px">03</p><p class="big" style="flex:1">Autonomy is earned per action. <span class="hl">Start at L1, prove it, move up.</span></p></div>
+  </div>
+</section>
+
+<section class="s" data-title="Q&A" data-asks>
+  <p class="eb">Your questions · from your phones</p>
+  <h2>Q&amp;A</h2>
+  <div id="asks" style="flex:1;overflow:auto;columns:2;column-gap:24px"></div>
+</section>
+
+<section class="s ac" data-title="Thank you" style="justify-content:center">
+  <p class="eb">Thank you</p>
+  <h1 style="font-size:110px">Keep exploring</h1>
+  <p class="mono" id="labUrl2" style="font-size:38px;font-weight:700;margin:36px 0 30px"></p>
+  <p style="font-size:34px">Anil Kumar Sandrapuri · DevPro Academy · connect on LinkedIn</p>
+</section>
+
+<div id="join-chip">📱 <span id="chipUrl"></span> · <b id="chipN">0</b> joined</div>
+<div id="foot"><span><span id="fnum"></span> · <span id="fsec"></span></span><span></span></div>
+<div id="prog"></div>
+</div>
+
+<div id="nav"><button id="bprev" title="Previous (←)">‹</button><button id="bmenu" title="Menu (M)">☰</button><button id="bnext" title="Next (→)">›</button></div>
+<div id="toast"></div>
+<div id="menu"><div class="grid" id="mgrid"></div></div>
+<div id="host">
+  <span class="mode" id="hmode"></span>
+  <input id="hpin" type="password" placeholder="Host PIN">
+  <label class="f">🔑 Load key.json<input type="file" id="hkey" accept=".json,application/json" style="display:none"></label>
+  <span id="hkeyst">key: not loaded</span>
+  <button id="hO">O · Open</button><button id="hR">R · Reveal</button><button id="hL">L · Leaderboard</button><button id="hI">I · Idle</button><button id="hE">E · End</button>
+  <button id="hReset" style="display:none">Reset rehearsal data</button>
+  <span class="st" id="hst"></span>
+</div>
+
+<script src="config.js"></script>
+<script src="items.js"></script>
+<script src="qrcode.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="db.js"></script>
+<script>
+const C=APP_CONFIG, I=ITEMS, D=AIDB, SID=C.sessionId, $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LS={get:k=>{try{return localStorage.getItem('host_'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('host_'+k,v)}catch(e){}}};
+const QUIZ=Object.keys(I).filter(k=>I[k].type==='quiz');
+const joinUrl=C.siteBase.replace(/\/?$/,'/')+'q.html';
+const labUrl=C.siteBase.replace(/\/?$/,'/')+'lab.html';
+const short=u=>u.replace(/^https?:\/\//,'');
+
+/* ---------- stage scaling ---------- */
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);$('#stage').style.transform=`translate(-50%,-50%) scale(${k})`;}
+addEventListener('resize',fit); fit();
+
+/* ---------- static fills ---------- */
+$('#joinUrl').textContent=short(joinUrl);
+if(C.altBase) $('#altUrl').textContent='or '+short(C.altBase.replace(/\/?$/,'/')+'q.html');
+$('#chipUrl').textContent=short(joinUrl);
+$('#labUrl').textContent=short(labUrl); $('#labUrl2').textContent=short(labUrl);
+try{const qr=qrcode(0,'M');qr.addData(joinUrl);qr.make();$('#qrbox').innerHTML=qr.createSvgTag({cellSize:8,margin:0});}catch(e){$('#qrbox').innerHTML='<p style="color:#14213D">QR unavailable</p>';}
+
+/* ---------- build item + leaderboard slides ---------- */
+function buildItem(sec){
+  const id=sec.dataset.item, it=I[id]; const quiz=it.type==='quiz';
+  const tag=quiz?`Checkpoint ${sec.dataset.cp} · Question ${QUIZ.indexOf(id)+1} of ${QUIZ.length} · Architecture trade-off`:'Live poll · answer on your phone';
+  sec.innerHTML=`<div class="qhead"><span class="qtag ${quiz?'':'poll'}">${tag}</span><span class="qtimer" id="tm-${id}"></span></div>
+   <div class="qq">${esc(it.q)}</div>
+   <div class="opts n${it.o.length}">${it.o.map((o,i)=>`<div class="opt" data-i="${i}"><div class="bar"></div><span class="L">${'ABCDEF'[i]}</span><span class="tx">${esc(o)}</span><span class="pc"></span></div>`).join('')}</div>
+   <div class="qfoot"><div class="qstat" id="st-${id}">📱 Answer on your phone</div><div class="expl" id="ex-${id}"></div></div>`;
+}
+function buildLB(sec){
+  sec.innerHTML=`<p class="eb">${esc(sec.dataset.lb)} · leaderboard</p><h2 style="margin-bottom:30px">${sec.dataset.lb==='Final'?'🏆 Final standings':'Who’s leading?'}</h2>
+   <div class="lbw"><div><div class="lbl" style="font-size:24px;color:var(--soft);margin-bottom:12px;text-transform:uppercase;letter-spacing:.08em">Top 10</div><div class="lbp"></div></div>
+   <div><div style="font-size:24px;color:var(--soft);margin-bottom:12px;text-transform:uppercase;letter-spacing:.08em">Company league · avg score</div><div class="lbo"></div></div></div>`;
+}
+const slides=[...document.querySelectorAll('section.s')];
+slides.forEach(s=>{ if(s.dataset.item) buildItem(s); if(s.dataset.lb!==undefined) buildLB(s); });
+
+/* ---------- live state ---------- */
+let KEY=null, sess={}, board={}, players=[], answers=[], asks=[], ansFor=null, unsubAns=null, openLocal=0;
+const res={};   // id -> {counts,total,revealed,ans,e}
+const doneAsks=new Set();
+let pin=LS.get('pin')||''; $('#hpin').value=pin;
+if(D.mode==='local'){ pin=pin||'local'; $('#hReset').style.display=''; }
+$('#hmode').textContent=D.blocked?'⚠ Firebase blocked on this network':(D.mode==='firebase'?'● Live (Firebase)':'● Rehearsal (local)');
+$('#hpin').onchange=()=>{pin=$('#hpin').value.trim(); LS.set('pin',pin);};
+
+function loadKey(obj,src){ KEY=obj; $('#hkeyst').textContent='key: ✓ '+Object.keys(obj).length+' answers ('+src+')'; slides.forEach(s=>s.dataset.item&&renderItem(s.dataset.item)); }
+fetch('key.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j) loadKey(j,'auto')}).catch(()=>{});
+$('#hkey').onchange=e=>{const f=e.target.files[0]; if(!f) return; f.text().then(t=>{try{loadKey(JSON.parse(t),'file')}catch(x){toast('key.json is not valid JSON')}})};
+
+D.watchSession(s=>{ sess=s||{}; if(sess.cur!==ansFor){ if(unsubAns) unsubAns(); ansFor=sess.cur; answers=[]; if(sess.cur) unsubAns=D.watchAnswers(sess.cur,a=>{answers=a; sync();}); } sync(); },()=>toast('Cannot read live data (check Firebase config/rules)'));
+D.watchBoard(b=>{ board=b||{}; renderLBs(); });
+D.watchPlayers(p=>{ players=p; renderJoin(); renderLBs(); });
+D.watchAsks(a=>{ asks=a; renderAsks(); });
+
+function sync(){
+  const id=sess.cur;
+  if(id && I[id]){
+    const n=I[id].o.length, counts=Array(n).fill(0);
+    answers.forEach(a=>{ if(a.choice>=0&&a.choice<n) counts[a.choice]++; });
+    const r=res[id]||(res[id]={});
+    r.counts=counts; r.total=answers.length; r.phase=sess.phase;
+    if(sess.phase==='reveal'){ r.revealed=true; r.ans=sess.ans; r.e=sess.e; }
+    renderItem(id);
+  }
+  updateHost();
+}
+
+function renderItem(id){
+  const it=I[id], quiz=it.type==='quiz', r=res[id]||{}, sec=slides.find(s=>s.dataset.item===id); if(!sec) return;
+  const live=sess.cur===id, open=live&&sess.phase==='open';
+  const showBars = r.revealed || (open && !quiz);
+  const counts=r.counts||[], tot=r.total||0, mx=Math.max(0,...counts);
+  sec.querySelectorAll('.opt').forEach((el,i)=>{
+    const c=counts[i]||0, pct=tot?Math.round(c/tot*100):0;
+    el.querySelector('.bar').style.width=showBars?pct+'%':'0';
+    el.querySelector('.pc').textContent=showBars&&tot?pct+'%':'';
+    const win = quiz && r.revealed && r.ans===i;
+    el.classList.toggle('win',!!win);
+    el.classList.toggle('dim',!!(quiz&&r.revealed&&r.ans!=null&&r.ans!==i));
+    el.classList.toggle('top',!quiz&&showBars&&c===mx&&mx>0);
+    el.querySelector('.L').textContent=win?'✓':'ABCDEF'[i];
+  });
+  const st=$('#st-'+id), ex=$('#ex-'+id), joined=players.length;
+  if(open) st.innerHTML=`📱 Open on phones<br><b>${tot}</b> answered of <b>${joined}</b> joined`;
+  else if(r.revealed) st.innerHTML=`<b>${tot}</b> answered${quiz&&r.ans!=null?`<br><b>${counts[r.ans]||0}</b> got it right`:''}`;
+  else if(live&&sess.phase==='reveal') st.innerHTML=`<b>${tot}</b> answered`;
+  else st.innerHTML=`📱 Answer on your phone<br><span style="font-size:22px">Host: press <b>O</b> to open</span>`;
+  // explanation: from session (after reveal) or local key (presenter only, after reveal)
+  const e = r.revealed ? (r.e || (KEY&&KEY[id]&&KEY[id].e) || '') : '';
+  if(quiz && r.revealed && r.ans!=null){ ex.innerHTML=`<b>Best answer: ${'ABCDEF'[r.ans]}.</b> ${esc(e)}`; ex.classList.add('show'); }
+  else ex.classList.remove('show');
+}
+
+setInterval(()=>{
+  const id=sess.cur; document.querySelectorAll('.qtimer').forEach(t=>t.textContent='');
+  if(!id||sess.phase!=='open') return;
+  const it=I[id], el=$('#tm-'+id); if(!el) return;
+  if(it.type!=='quiz'){ el.textContent='● LIVE'; return; }
+  const secs=sess.secs||C.quizSeconds, start=sess.openedAt||openLocal;
+  const left=Math.max(0,Math.ceil((secs*1000-(Date.now()-start))/1000));
+  el.textContent=left>0?('⏱ '+left+'s'):"⏱ Time!";
+  el.style.color=left<=5?'#F87171':'#38BDF8';
+},250);
+
+/* ---------- leaderboard ---------- */
+function standings(){
+  const sc=board.scores||{}, byId={}; players.forEach(p=>byId[p.id]=p);
+  const rows=Object.keys(Object.assign({},sc,byId)).map(id=>({id,name:(byId[id]&&byId[id].name)||'Player',org:(byId[id]&&byId[id].org)||'',score:sc[id]||0}));
+  rows.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+  const orgs={}; rows.forEach(r=>{const o=(r.org||'').trim().toUpperCase(); if(!o) return; (orgs[o]=orgs[o]||[]).push(r.score);});
+  const league=Object.entries(orgs).filter(([o,v])=>v.length>=2).map(([o,v])=>({o,avg:Math.round(v.reduce((a,b)=>a+b,0)/v.length),n:v.length})).sort((a,b)=>b.avg-a.avg).slice(0,6);
+  return {rows,league};
+}
+function renderLBs(){
+  const {rows,league}=standings();
+  const top=rows.filter(r=>r.score>0).slice(0,10);
+  document.querySelectorAll('.lbp').forEach(el=>{ el.innerHTML=top.length?top.map((r,i)=>`<div class="lbrow ${i<3?'g'+(i+1):''}"><span class="r">${['🥇','🥈','🥉'][i]||'#'+(i+1)}</span><span class="n"><b>${esc(r.name)}</b><span>${esc(r.org)}</span></span><span class="sc">${r.score}</span></div>`).join(''):'<div class="empty">Scores appear after the first reveal.</div>'; });
+  document.querySelectorAll('.lbo').forEach(el=>{ el.innerHTML=league.length?league.map(l=>`<div class="org"><span>${esc(l.o)} <span style="color:var(--soft);font-size:22px">· ${l.n} players</span></span><span class="v">${l.avg}</span></div>`).join(''):'<div class="empty">Needs 2+ players per company (type your company when you join).</div>'; });
+}
+
+/* ---------- join + asks ---------- */
+function renderJoin(){
+  $('#joinedBig').textContent=players.length; $('#chipN').textContent=players.length;
+  const last=[...players].sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,24);
+  $('#names').innerHTML=last.map(p=>`<span>${esc(p.name)}${p.org?' · '+esc(p.org):''}</span>`).join('');
+  slides.forEach(s=>s.dataset.item&&renderItem(s.dataset.item));
+}
+function renderAsks(){
+  const list=[...asks].sort((a,b)=>(b.t||0)-(a.t||0));
+  $('#asks').innerHTML=list.length?list.map(a=>`<div class="ask ${doneAsks.has(a.id)?'done':''}" data-id="${esc(a.id)}" style="break-inside:avoid">${esc(a.text)}<small>${esc(a.name||'Anonymous')}</small></div>`).join(''):'<p>No questions yet. Use “Ask Anil” on your phone.</p>';
+  document.querySelectorAll('#asks .ask').forEach(el=>el.onclick=()=>{const id=el.dataset.id; doneAsks.has(id)?doneAsks.delete(id):doneAsks.add(id); el.classList.toggle('done');});
+}
+
+/* ---------- host actions ---------- */
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3500);}
+async function hostWrite(o){
+  if(!pin){toast('Press H and enter the host PIN first');$('#host').classList.add('show');return false;}
+  try{ await D.setSession(Object.assign({},o,{key:pin})); return true; }
+  catch(e){ toast('Write refused: wrong PIN or Firestore rules not published'); return false; }
+}
+const cur=()=>slides[idx];
+async function hOpen(){
+  const id=cur().dataset.item; if(!id){toast('Go to a question slide to open it');return}
+  const it=I[id]; openLocal=Date.now();
+  if(res[id]&&res[id].revealed&&!confirm('This question was already revealed. Open it again? (no extra points)')) return;
+  await hostWrite({cur:id,phase:'open',type:it.type,openedAt:D.stamp(),secs:it.type==='quiz'?C.quizSeconds:0,ans:null,e:null});
+}
+async function hReveal(){
+  const id=sess.cur; if(!id||!I[id]){toast('Nothing is open');return}
+  const it=I[id];
+  if(it.type==='quiz'){
+    const k=KEY&&KEY[id];
+    if(!k){toast('Load key.json (press H → Load key.json) to reveal the answer');return}
+    if(await hostWrite({phase:'reveal',ans:k.a,e:k.e})) await score(id,k);
+  } else await hostWrite({phase:'reveal',ans:null,e:null});
+}
+async function score(id,k){
+  const done=new Set(board.scored||[]); if(done.has(id)) return;
+  const sc=Object.assign({},board.scores||{}), secs=C.quizSeconds*1000, start=sess.openedAt||openLocal;
+  answers.forEach(a=>{ if(a.choice===k.a){ const dt=Math.max(0,(a.t||start)-start); sc[a.pid]=(sc[a.pid]||0)+100+Math.round(50*Math.max(0,1-dt/secs)); } });
+  done.add(id);
+  try{ await D.setBoard({key:pin,scores:sc,scored:[...done],updated:D.stamp()}); }catch(e){ toast('Could not save scores (PIN/rules)'); }
+}
+const hLB=()=>hostWrite({phase:'lb',cur:null});
+const hIdle=()=>hostWrite({phase:'idle',cur:null});
+const hEnd=()=>{ if(confirm('End the session on all phones?')) hostWrite({phase:'end',cur:null}); };
+$('#hO').onclick=hOpen; $('#hR').onclick=hReveal; $('#hL').onclick=hLB; $('#hI').onclick=hIdle; $('#hE').onclick=hEnd;
+$('#hReset').onclick=()=>{ if(confirm('Clear all rehearsal data (players, answers, scores)?')){ D.reset(); for(const k in res) delete res[k]; slides.forEach(s=>s.dataset.item&&renderItem(s.dataset.item)); } };
+function updateHost(){
+  const id=sess.cur; let t='Phones: '+(sess.phase||'idle');
+  if(id) t+=` · ${id.toUpperCase()} · ${answers.length}/${players.length} answered`;
+  $('#hst').textContent=t;
+}
+
+/* ---------- navigation ---------- */
+let idx=0;
+function go(n){
+  n=Math.max(0,Math.min(slides.length-1,n));
+  slides.forEach((s,i)=>s.classList.toggle('on',i===n));
+  idx=n; const s=slides[n];
+  if(s.dataset.frame && !s.querySelector('iframe')){ s.innerHTML=`<iframe class="frame" src="${s.dataset.frame}" title="${esc(s.dataset.title)}"></iframe>`; }
+  // re-run arrival animations
+  s.querySelectorAll('.rv').forEach(el=>{el.style.animation='none';el.offsetHeight;el.style.animation='';});
+  const inFrame=!!s.dataset.frame;
+  $('#join-chip').style.display=(s.dataset.join!==undefined||inFrame)?'none':'';
+  $('#foot').style.display=inFrame?'none':'flex';
+  $('#fsec').textContent=s.dataset.title||''; $('#fnum').textContent=(n+1)+' / '+slides.length;
+  $('#prog').style.width=((n+1)/slides.length*100)+'%';
+  try{history.replaceState(null,'','#'+(n+1))}catch(e){}
+  LS.set('slide',n);
+}
+function menu(){
+  $('#mgrid').innerHTML=slides.map((s,i)=>`<button data-i="${i}" class="${s.dataset.item&&I[s.dataset.item].type==='quiz'?'q':''}"><b>${i+1}</b>${esc(s.dataset.title||'')}</button>`).join('');
+  $('#mgrid').querySelectorAll('button').forEach(b=>b.onclick=()=>{go(+b.dataset.i);$('#menu').classList.remove('show')});
+  $('#menu').classList.toggle('show');
+}
+$('#bprev').onclick=()=>go(idx-1); $('#bnext').onclick=()=>go(idx+1); $('#bmenu').onclick=menu;
+$('#menu').onclick=e=>{if(e.target.id==='menu')$('#menu').classList.remove('show')};
+addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea')) return;
+  const k=e.key;
+  if(['ArrowRight','PageDown',' ','Enter'].includes(k)){e.preventDefault();go(idx+1);}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(k)){e.preventDefault();go(idx-1);}
+  else if(k==='Home') go(0); else if(k==='End') go(slides.length-1);
+  else if(k==='m'||k==='M') menu();
+  else if(k==='h'||k==='H') $('#host').classList.toggle('show');
+  else if(k==='f'||k==='F'){ if(!document.fullscreenElement) document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+  else if(k==='o'||k==='O') hOpen();
+  else if(k==='r'||k==='R') hReveal();
+  else if(k==='l'||k==='L') hLB();
+  else if(k==='i'||k==='I') hIdle();
+  else if(k==='e'||k==='E') hEnd();
+  else if(k==='Escape') $('#menu').classList.remove('show');
+});
+let start=parseInt((location.hash||'').slice(1))-1; if(!(start>=0)) start=+(LS.get('slide')||0);
+go(start||0);
+renderLBs(); renderAsks();
+</script>
+</body>
+</html>
