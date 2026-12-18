@@ -40,6 +40,7 @@ a.lab{display:block;text-align:center;padding:12px;border-radius:12px;border:1px
 .foot{position:fixed;left:0;right:0;bottom:0;background:#0E1528F2;border-top:1px solid var(--ln);padding:10px 16px;text-align:center;font-size:14px;color:#cbd5e1;z-index:9}
 .foot b{color:var(--amb)}
 .wrap{padding-bottom:90px}
+.rules{margin:10px 0 4px;padding:12px 14px;border-radius:10px;background:#14213D;border:1px solid var(--ln);font-size:14px;line-height:1.6;color:#cbd5e1}.rules b{color:var(--tx)}
 .ffb{margin-top:10px;padding:10px 12px;border-radius:10px;background:#3b2a07;border:1px solid var(--amb);color:#fde68a;font-weight:700;text-align:center}
 </style>
 </head>
@@ -51,9 +52,10 @@ a.lab{display:block;text-align:center;padding:12px;border-radius:12px;border:1px
   <!-- JOIN -->
   <div id="join" class="card hide">
     <div class="qq" style="margin-top:0">Join the live session</div>
-    <div class="mut">No login. Your first name shows on the leaderboard.</div>
-    <input id="nm" maxlength="24" placeholder="First name" autocomplete="given-name">
-    <input id="org" maxlength="30" placeholder="Company (optional)" autocomplete="organization">
+    <div class="mut">No login. 🔒 No personal data (SPI/PII) is collected. Use your <b>first name or a short name</b>; it shows on the leaderboard.</div>
+    <input id="nm" maxlength="24" placeholder="First name / short name (e.g. Ravi, RK)" autocomplete="off">
+    <input id="org" maxlength="30" placeholder="Company (optional)" autocomplete="off">
+    <div class="rules"><b>🏆 How to score · 8 trade-off questions</b><br>✅ Right answer <b>+100</b><br>⏱ Faster answer: up to <b>+50</b><br>⚡ Fastest fingers: first 3 right answers <b>+50 / +30 / +20</b><br>🏢 Company league: average score of your company</div>
     <button class="go" id="joinBtn">Join</button>
     <div class="err" id="jerr"></div>
   </div>
@@ -94,7 +96,7 @@ function show(){ const joined=!!(pid&&name); const f=document.getElementById('fo
 
 $('#joinBtn').onclick=async()=>{
   const n=$('#nm').value.trim().slice(0,24), o=$('#org').value.trim().slice(0,30);
-  if(!n){$('#jerr').textContent='Please type your first name.';return}
+  if(!n){$('#jerr').textContent='Please type a first name or short name.';return}
   $('#joinBtn').disabled=true; $('#jerr').textContent='';
   const id=pid||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8));
   try{ await D.addPlayer(id,{name:n,org:o}); pid=id; name=n; LS.set('pid',id); LS.set('name',n); show(); }
@@ -138,7 +140,7 @@ function render(){
     }
     return;
   }
-  st.innerHTML=`<div class="big">👋</div><div class="center res">You're in, ${esc(name)}!</div><div class="center mut">Keep Teams open and watch the screen. Questions pop up here on their own.</div>`;
+  st.innerHTML=`<div class="big">👋</div><div class="center res">You're in, ${esc(name)}!</div><div class="center mut">Keep Teams open and watch the screen. Questions pop up here on their own.</div><div class="rules" style="margin-top:12px">✅ Right <b>+100</b> · ⏱ Faster up to <b>+50</b><br>⚡ First 3 right answers <b>+50 / +30 / +20</b></div>`;
 }
 
 async function answer(id,i){
