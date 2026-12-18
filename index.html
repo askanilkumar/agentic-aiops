@@ -465,13 +465,14 @@ let pin=LS.get('pin')||''; $('#hpin').value=pin;
 if(D.mode==='local'){ pin=pin||'local'; $('#hReset').style.display=''; }
 $('#hmode').textContent=D.blocked?'⚠ Firebase blocked on this network':(D.mode==='firebase'?'● Live (Firebase)':'● Rehearsal (local)');
 $('#hpin').onchange=()=>{pin=$('#hpin').value.trim(); LS.set('pin',pin);};
+$('#hpin').onkeydown=e=>{ if(e.key==='Enter'){ pin=$('#hpin').value.trim(); LS.set('pin',pin); e.target.blur(); toast('PIN saved'); } };
 
 function loadKey(obj,src){ KEY=obj; $('#hkeyst').textContent='key: ✓ '+Object.keys(obj).length+' answers ('+src+')'; slides.forEach(s=>s.dataset.item&&renderItem(s.dataset.item)); }
 fetch('key.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j) loadKey(j,'auto')}).catch(()=>{});
 $('#hkey').onchange=e=>{const f=e.target.files[0]; if(!f) return; f.text().then(t=>{try{loadKey(JSON.parse(t),'file')}catch(x){toast('key.json is not valid JSON')}})};
 
 D.watchSession(s=>{ sess=s||{}; if(sess.cur!==ansFor){ if(unsubAns) unsubAns(); ansFor=sess.cur; answers=[]; if(sess.cur) unsubAns=D.watchAnswers(sess.cur,a=>{answers=a; sync();}); } sync(); },()=>toast('Cannot read live data (check Firebase config/rules)'));
-D.watchBoard(b=>{ board=b||{}; renderLBs(); });
+D.watchBoard(b=>{ board=b||{}; renderLBs(); slides.forEach(x=>x.dataset.item&&renderItem(x.dataset.item)); });
 D.watchPlayers(p=>{ players=p; renderJoin(); renderLBs(); });
 D.watchAsks(a=>{ asks=a; renderAsks(); });
 
@@ -505,7 +506,11 @@ function renderItem(id){
   });
   const st=$('#st-'+id), ex=$('#ex-'+id), joined=players.length;
   if(open) st.innerHTML=`📱 Open on phones<br><b>${tot}</b> answered of <b>${joined}</b> joined`;
-  else if(r.revealed) st.innerHTML=`<b>${tot}</b> answered${quiz&&r.ans!=null?`<br><b>${counts[r.ans]||0}</b> got it right`:''}`;
+  else if(r.revealed){
+    const byId={}; players.forEach(p=>byId[p.id]=p);
+    const fl=((board.ff||{})[id]||[]).map((pid,i)=>`${['🥇','🥈','🥉'][i]} ${esc((byId[pid]&&byId[pid].name)||'Player')}`).join('<br>');
+    st.innerHTML=`<b>${tot}</b> answered${quiz&&r.ans!=null?` · <b>${counts[r.ans]||0}</b> right`:''}${quiz&&fl?`<div style="margin-top:12px;font-size:26px;color:#F5A524;font-weight:700">⚡ Fastest fingers</div><div style="font-size:28px;color:#EEF2F8;line-height:1.5">${fl}</div>`:''}`;
+  }
   else if(live&&sess.phase==='reveal') st.innerHTML=`<b>${tot}</b> answered`;
   else st.innerHTML=`📱 Answer on your phone<br><span style="font-size:22px">Host: press <b>O</b> to open</span>`;
   // explanation: from session (after reveal) or local key (presenter only, after reveal)
@@ -536,8 +541,10 @@ function standings(){
 }
 function renderLBs(){
   const {rows,league}=standings();
-  const top=rows.filter(r=>r.score>0).slice(0,10);
-  document.querySelectorAll('.lbp').forEach(el=>{ el.innerHTML=top.length?top.map((r,i)=>`<div class="lbrow ${i<3?'g'+(i+1):''}"><span class="r">${['🥇','🥈','🥉'][i]||'#'+(i+1)}</span><span class="n"><b>${esc(r.name)}</b><span>${esc(r.org)}</span></span><span class="sc">${r.score}</span></div>`).join(''):'<div class="empty">Scores appear after the first reveal.</div>'; });
+  const top=rows.slice(0,10);
+  const scored=(board.scored||[]).map(x=>x.toUpperCase());
+  document.querySelectorAll('.lbl').forEach(el=>el.textContent='Top 10 · scored so far: '+(scored.length?scored.join(', '):'none yet'));
+  document.querySelectorAll('.lbp').forEach(el=>{ el.innerHTML=top.length?top.map((r,i)=>`<div class="lbrow ${i<3?'g'+(i+1):''}"><span class="r">${['🥇','🥈','🥉'][i]||'#'+(i+1)}</span><span class="n"><b>${esc(r.name)}</b><span>${esc(r.org)}</span></span><span class="sc">${r.score}</span></div>`).join(''):'<div class="empty">No players yet.</div>'; });
   document.querySelectorAll('.lbo').forEach(el=>{ el.innerHTML=league.length?league.map(l=>`<div class="org"><span>${esc(l.o)} <span style="color:var(--soft);font-size:22px">· ${l.n} players</span></span><span class="v">${l.avg}</span></div>`).join(''):'<div class="empty">Needs 2+ players per company (type your company when you join).</div>'; });
 }
 
@@ -557,16 +564,18 @@ function renderAsks(){
 /* ---------- host actions ---------- */
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3500);}
 async function hostWrite(o){
+  const typed=$('#hpin').value.trim(); if(typed){ pin=typed; LS.set('pin',pin); }
   if(!pin){toast('Press H and enter the host PIN first');$('#host').classList.add('show');return false;}
   try{ await D.setSession(Object.assign({},o,{key:pin})); return true; }
-  catch(e){ toast('Write refused: wrong PIN or Firestore rules not published'); return false; }
+  catch(e){ const m='Write refused: PIN does not match the rules, or rules not published ('+((e&&e.code)||'error')+')'; toast(m); $('#hst').textContent='⚠ '+m; return false; }
 }
 const cur=()=>slides[idx];
 async function hOpen(){
+  document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
   const id=cur().dataset.item; if(!id){toast('Go to a question slide to open it');return}
   const it=I[id]; openLocal=Date.now();
   if(res[id]&&res[id].revealed&&!confirm('This question was already revealed. Open it again? (no extra points)')) return;
-  await hostWrite({cur:id,phase:'open',type:it.type,openedAt:D.stamp(),secs:it.type==='quiz'?C.quizSeconds:0,ans:null,e:null});
+  if(await hostWrite({cur:id,phase:'open',type:it.type,openedAt:D.stamp(),secs:it.type==='quiz'?C.quizSeconds:0,ans:null,e:null})) $('#hst').textContent='✓ Opened '+id.toUpperCase()+' on phones';
 }
 async function hReveal(){
   const id=sess.cur; if(!id||!I[id]){toast('Nothing is open');return}
@@ -580,9 +589,13 @@ async function hReveal(){
 async function score(id,k){
   const done=new Set(board.scored||[]); if(done.has(id)) return;
   const sc=Object.assign({},board.scores||{}), secs=C.quizSeconds*1000, start=sess.openedAt||openLocal;
-  answers.forEach(a=>{ if(a.choice===k.a){ const dt=Math.max(0,(a.t||start)-start); sc[a.pid]=(sc[a.pid]||0)+100+Math.round(50*Math.max(0,1-dt/secs)); } });
+  const right=answers.filter(a=>a.choice===k.a).sort((x,y)=>(x.t||start)-(y.t||start));
+  right.forEach(a=>{ const dt=Math.max(0,(a.t||start)-start); sc[a.pid]=(sc[a.pid]||0)+100+Math.round(50*Math.max(0,1-dt/secs)); });
+  const FF=[50,30,20], ff=Object.assign({},board.ff||{});
+  ff[id]=right.slice(0,3).map(a=>a.pid);
+  ff[id].forEach((pid,i)=>{ sc[pid]=(sc[pid]||0)+FF[i]; });
   done.add(id);
-  try{ await D.setBoard({key:pin,scores:sc,scored:[...done],updated:D.stamp()}); }catch(e){ toast('Could not save scores (PIN/rules)'); }
+  try{ await D.setBoard({key:pin,scores:sc,scored:[...done],ff,updated:D.stamp()}); }catch(e){ toast('Could not save scores (PIN/rules)'); }
 }
 const hLB=()=>hostWrite({phase:'lb',cur:null});
 const hIdle=()=>hostWrite({phase:'idle',cur:null});

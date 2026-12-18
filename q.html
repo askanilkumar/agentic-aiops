@@ -37,6 +37,10 @@ textarea{min-height:64px;resize:vertical}
 a.lab{display:block;text-align:center;padding:12px;border-radius:12px;border:1px solid var(--acc);color:var(--acc);text-decoration:none;font-weight:700;margin-top:10px}
 .hide{display:none}
 .banner{background:#3b2a07;border:1px solid var(--amb);color:#fde68a;padding:8px 12px;border-radius:10px;font-size:13px;margin-bottom:8px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#0E1528F2;border-top:1px solid var(--ln);padding:10px 16px;text-align:center;font-size:14px;color:#cbd5e1;z-index:9}
+.foot b{color:var(--amb)}
+.wrap{padding-bottom:90px}
+.ffb{margin-top:10px;padding:10px 12px;border-radius:10px;background:#3b2a07;border:1px solid var(--amb);color:#fde68a;font-weight:700;text-align:center}
 </style>
 </head>
 <body>
@@ -68,6 +72,7 @@ a.lab{display:block;text-align:center;padding:12px;border-radius:12px;border:1px
   </div>
 </div>
 
+<div class="foot" id="foot">⏳ <b>Wait for the next question.</b> Keep this window open through the session.</div>
 <script src="config.js"></script>
 <script src="items.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -85,7 +90,7 @@ let pid=LS.get('pid'), name=LS.get('name')||'', sess={}, board={}, picked={};
 try{picked=JSON.parse(LS.get('picked')||'{}')}catch(e){picked={}}
 const savePicked=()=>LS.set('picked',JSON.stringify(picked));
 
-function show(){ const joined=!!(pid&&name); $('#join').classList.toggle('hide',joined); $('#main').classList.toggle('hide',!joined); $('#score').classList.toggle('hide',!joined); if(joined) render(); }
+function show(){ const joined=!!(pid&&name); const f=document.getElementById('foot'); if(f) f.style.display=joined?'':'none'; $('#join').classList.toggle('hide',joined); $('#main').classList.toggle('hide',!joined); $('#score').classList.toggle('hide',!joined); if(joined) render(); }
 
 $('#joinBtn').onclick=async()=>{
   const n=$('#nm').value.trim().slice(0,24), o=$('#org').value.trim().slice(0,30);
@@ -105,6 +110,7 @@ $('#askBtn').onclick=async()=>{
 };
 
 function myScore(){ const sc=(board.scores||{}); const me=sc[pid]||0; const all=Object.values(sc).sort((a,b)=>b-a); const rank=me>0?all.indexOf(me)+1:null; return {me,rank,n:Math.max(all.length,1)}; }
+function ffBadge(id){ const l=((board.ff||{})[id]||[]); const k=l.indexOf(pid); return k<0?'':`<div class="ffb">⚡ Fastest finger #${k+1}! +${[50,30,20][k]} bonus</div>`; }
 function header(id){ const it=I[id]; if(it.type==='quiz') return `Question ${QUIZ.indexOf(id)+1} of ${QUIZ.length} · Trade-off`; return 'Live poll'; }
 
 function render(){
@@ -116,7 +122,7 @@ function render(){
     const mine=picked[id];
     st.innerHTML=`<div class="qn">${header(id)}</div><div class="qq">${esc(it.q)}</div>${it.type==='quiz'?'<div class="timer"><i id="tbar" style="width:100%"></i></div>':''}`+
       it.o.map((o,i)=>`<button class="opt ${mine===i?'sel':''}" data-i="${i}" ${mine!=null?'disabled':''}><span class="L">${'ABCDEF'[i]}</span><span>${esc(o)}</span></button>`).join('')+
-      `<div class="mut center" id="lock">${mine!=null?'Locked in ✓ Watch the screen.':(it.type==='quiz'?'Faster correct answers score more.':'Tap one option.')}</div><div class="err" id="aerr"></div>`;
+      `<div class="mut center" id="lock">${mine!=null?'Locked in ✓ Watch the screen.':(it.type==='quiz'?'Correct = 100 · faster = up to +50 · first 3 correct ⚡ +50/30/20':'Tap one option.')}</div><div class="err" id="aerr"></div>`;
     st.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(id,+b.dataset.i));
     tick(); return;
   }
@@ -126,7 +132,7 @@ function render(){
       const ok=mine===sess.ans;
       st.innerHTML=`<div class="qn">${header(id)}</div><div class="res" style="color:${mine==null?'var(--mut)':ok?'var(--ok)':'var(--bad)'}">${mine==null?'No answer this time':ok?'✓ Correct!':'✗ Not quite'}</div>`+
         it.o.map((o,i)=>`<div class="opt ${i===sess.ans?'ok':(i===mine?'no':'')}"><span class="L">${'ABCDEF'[i]}</span><span>${esc(o)}</span></div>`).join('')+
-        `<div class="mut" style="margin-top:8px">${esc(sess.e||'')}</div><div class="center mut" style="margin-top:8px">Your score: <b>${s.me}</b></div>`;
+        `<div class="mut" style="margin-top:8px">${esc(sess.e||'')}</div>${ffBadge(id)}<div class="center mut" style="margin-top:8px">Your score: <b>${s.me}</b></div>`;
     } else {
       st.innerHTML=`<div class="qn">${header(id)}</div><div class="res">Thanks! Results are on screen.</div>`;
     }
