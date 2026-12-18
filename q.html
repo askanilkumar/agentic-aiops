@@ -70,7 +70,6 @@ a.lab{display:block;text-align:center;padding:12px;border-radius:12px;border:1px
       <button class="go ghost" id="askBtn">Send question</button>
       <div class="mut" id="askMsg"></div>
     </div>
-    <a class="lab" href="lab.html" target="_blank" rel="noopener">🧪 Open the demo lab</a>
   </div>
 </div>
 
@@ -118,7 +117,7 @@ function header(id){ const it=I[id]; if(it.type==='quiz') return `Question ${QUI
 function render(){
   const s=myScore(); $('#score b').textContent=s.me;
   const st=$('#stage'), id=sess.cur, it=id&&I[id], ph=sess.phase||'idle';
-  if(ph==='end'){ st.innerHTML=`<div class="big">🙏</div><div class="center res">Thank you, ${esc(name)}!</div><div class="center mut">Final score: <b>${s.me}</b>${s.rank?` · rank #${s.rank}`:''}. Try the demo lab below any time.</div>`; return; }
+  if(ph==='end'){ st.innerHTML=`<div class="big">🙏</div><div class="center res">Thank you, ${esc(name)}!</div><div class="center mut">Final score: <b>${s.me}</b>${s.rank?` · rank #${s.rank}`:''}</div><a class="lab" href="lab.html" target="_blank" rel="noopener" style="margin-top:16px;background:var(--acc);color:#04202e">🧪 Open the demo lab</a><div class="center mut" style="margin-top:8px">Simulator · real-world architecture · tools landscape. Bookmark it or use the link in the Teams chat.</div>`; const f=document.getElementById('foot'); if(f) f.innerHTML='🙏 Session ended. Thanks for joining!'; return; }
   if(ph==='lb'){ st.innerHTML=`<div class="big">🏆</div><div class="center res">${s.rank?`You are #${s.rank}`:'Leaderboard on screen'}</div><div class="center mut">Your score: <b>${s.me}</b>. Watch the screen for the top 10.</div>`; return; }
   if(it && ph==='open'){
     const mine=picked[id];

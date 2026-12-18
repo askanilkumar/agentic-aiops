@@ -135,16 +135,16 @@ section.lt~#foot{color:#7D8BA8}
   <p class="eb rv">Alchemy Live Webinar · 18 December 2026</p>
   <h1 class="rv d1" style="width:1100px">Agentic AIOps</h1>
   <p class="rv d2" style="font-size:44px;color:#EEF2F8;margin-top:18px;width:1050px">Multi-Agent Self-Healing IT Operations</p>
-  <p class="rv d3" style="margin-top:70px;width:1000px"><b style="color:#EEF2F8">Anil Kumar Sandrapuri</b><br>Director, DevPro Academy · Multi-cloud &amp; AI solution architect</p>
+  <p class="rv d3" style="margin-top:70px;width:1000px"><b style="color:#EEF2F8">Anil Kumar S</b><br>Multi-cloud &amp; AI solution architect · Corporate trainer</p>
   <p class="rv d4" style="margin-top:40px;font-size:26px">📱 Keep your phone ready. This session is live and interactive.</p>
 </section>
 
 <section class="s" data-title="About Anil">
   <p class="eb">Your speaker</p>
-  <h2>Anil Kumar Sandrapuri</h2>
+  <h2>Anil Kumar S</h2>
   <div class="cards c3">
-    <div class="card rv"><p class="ic">🏢</p><h3>25 years in enterprise IT</h3><p>Oracle &amp; SQL Server DBA, IT delivery, then Associate Director &amp; multi-cloud solution architect at IBM across 50+ global accounts.</p></div>
-    <div class="card rv d1"><p class="ic">🎓</p><h3>Trainer &amp; consultant</h3><p>Director, DevPro Academy. 5,000+ training hours for EY, Deloitte, Fidelity, Daimler, DXC, Samsung, Tredence and more.</p></div>
+    <div class="card rv"><p class="ic">🏢</p><h3>25 years in enterprise IT</h3><p>Oracle &amp; SQL Server DBA, IT delivery, then Associate Director &amp; multi-cloud solution architect across 50+ global accounts.</p></div>
+    <div class="card rv d1"><p class="ic">🎓</p><h3>Trainer &amp; consultant</h3><p>Independent trainer and consultant. 5,000+ training hours for leading consulting, banking and technology firms.</p></div>
     <div class="card rv d2"><p class="ic">🏛️</p><h3>Academia &amp; credentials</h3><p>Professor of Practice, VIT Vellore · IIT Madras Pravartak · IIM Calcutta Executive alumni · TEDx speaker · AWS, Azure, GCP, FinOps, PMP.</p></div>
   </div>
 </section>
@@ -396,8 +396,9 @@ section.lt~#foot{color:#7D8BA8}
 <section class="s ac" data-title="Thank you" style="justify-content:center">
   <p class="eb">Thank you</p>
   <h1 style="font-size:110px">Keep exploring</h1>
-  <p class="mono" id="labUrl2" style="font-size:38px;font-weight:700;margin:36px 0 30px"></p>
-  <p style="font-size:34px">Anil Kumar Sandrapuri · DevPro Academy · connect on LinkedIn</p>
+  <p class="mono" id="labUrl2" style="font-size:38px;font-weight:700;margin:36px 0 18px"></p>
+  <p style="font-size:30px;margin-bottom:24px">📱 The lab link is on your phone now, and in the Teams chat.</p>
+  <p style="font-size:34px">Anil Kumar S · connect on LinkedIn</p>
 </section>
 
 <div id="join-chip">📱 <span id="chipUrl"></span> · <b id="chipN">0</b> joined</div>
@@ -409,6 +410,7 @@ section.lt~#foot{color:#7D8BA8}
 <div id="toast"></div>
 <div id="menu"><div class="grid" id="mgrid"></div></div>
 <div id="host">
+  <button id="hClose" title="Hide (H)">✕</button>
   <span class="mode" id="hmode"></span>
   <input id="hpin" type="password" placeholder="Host PIN">
   <label class="f">🔑 Load key.json<input type="file" id="hkey" accept=".json,application/json" style="display:none"></label>
@@ -474,7 +476,8 @@ $('#hmode').textContent=D.blocked?'⚠ Firebase blocked on this network':(D.mode
 $('#hpin').onchange=()=>{pin=$('#hpin').value.trim(); LS.set('pin',pin);};
 $('#hpin').onkeydown=e=>{ if(e.key==='Enter'){ pin=$('#hpin').value.trim(); LS.set('pin',pin); e.target.blur(); toast('PIN saved'); } };
 
-function loadKey(obj,src){ KEY=obj; $('#hkeyst').textContent='key: ✓ '+Object.keys(obj).length+' answers ('+src+')'; slides.forEach(s=>s.dataset.item&&renderItem(s.dataset.item)); }
+function loadKey(obj,src){ KEY=obj; if(src==='file') LS.set('key',JSON.stringify(obj)); $('#hkeyst').textContent='key: ✓ '+Object.keys(obj).length+' answers ('+src+')'; slides.forEach(s=>s.dataset.item&&renderItem(s.dataset.item)); }
+try{ const kk=LS.get('key'); if(kk) loadKey(JSON.parse(kk),'saved on this laptop'); }catch(e){}
 fetch('key.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j) loadKey(j,'auto')}).catch(()=>{});
 $('#hkey').onchange=e=>{const f=e.target.files[0]; if(!f) return; f.text().then(t=>{try{loadKey(JSON.parse(t),'file')}catch(x){toast('key.json is not valid JSON')}})};
 
@@ -581,6 +584,7 @@ async function hOpen(){
   document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
   const id=cur().dataset.item; if(!id){toast('Go to a question slide to open it');return}
   const it=I[id]; openLocal=Date.now();
+  if(it.type==='quiz'&&!KEY) toast('⚠ key.json not loaded: press H → Load key.json before you reveal');
   if(res[id]&&res[id].revealed&&!confirm('This question was already revealed. Open it again? (no extra points)')) return;
   if(await hostWrite({cur:id,phase:'open',type:it.type,openedAt:D.stamp(),secs:it.type==='quiz'?C.quizSeconds:0,ans:null,e:null})) $('#hst').textContent='✓ Opened '+id.toUpperCase()+' on phones';
 }
@@ -607,6 +611,7 @@ async function score(id,k){
 const hLB=()=>hostWrite({phase:'lb',cur:null});
 const hIdle=()=>hostWrite({phase:'idle',cur:null});
 const hEnd=()=>{ if(confirm('End the session on all phones?')) hostWrite({phase:'end',cur:null}); };
+$('#hClose').onclick=()=>$('#host').classList.remove('show');
 $('#hO').onclick=hOpen; $('#hR').onclick=hReveal; $('#hL').onclick=hLB; $('#hI').onclick=hIdle; $('#hE').onclick=hEnd;
 $('#hsid').innerHTML=IS_TEST?'Session: <b style="color:#F5A524">TEST '+esc(SID)+'</b>':'Session: <b style="color:#4ADE80">LIVE '+esc(SID)+'</b>';
 $('#hLive').style.display=IS_TEST?'':'none';
@@ -630,6 +635,7 @@ function go(n){
   // re-run arrival animations
   s.querySelectorAll('.rv').forEach(el=>{el.style.animation='none';el.offsetHeight;el.style.animation='';});
   const inFrame=!!s.dataset.frame;
+  if(inFrame) $('#host').classList.remove('show');
   $('#join-chip').style.display=(s.dataset.join!==undefined||inFrame)?'none':'';
   $('#foot').style.display=inFrame?'none':'flex';
   $('#fsec').textContent=s.dataset.title||''; $('#fnum').textContent=(n+1)+' / '+slides.length;
